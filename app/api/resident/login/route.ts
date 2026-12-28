@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { sign } from "@/lib/auth";
+import { signToken, RESIDENT_COOKIE } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     try { await db.from("resident_report_access").insert({ flat_no: data.flat_no }); } catch { /* access logging is best effort */ }
 
     const res = NextResponse.json({ ok: true });
-    res.cookies.set("resident_session", sign(data.flat_no), {
+    res.cookies.set(RESIDENT_COOKIE, signToken("resident", data.flat_no), {
       httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production",
       path: "/", maxAge: 60 * 60 * 6,
     });

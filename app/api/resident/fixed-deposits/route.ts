@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verify } from '@/lib/auth'
+import { residentFlat } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
 function nextMonth(month:string){
@@ -9,7 +9,7 @@ function nextMonth(month:string){
 
 export async function GET(req:NextRequest){
   const token=req.cookies.get('resident_session')?.value
-  if(!verify(token)) return NextResponse.json({error:'Unauthorized'},{status:401})
+  if(!residentFlat(token)) return NextResponse.json({error:'Unauthorized'},{status:401})
 
   const month=req.nextUrl.searchParams.get('month')||new Date().toISOString().slice(0,7)
   const monthEnd=`${nextMonth(month)}-01`

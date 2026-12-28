@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verify } from '@/lib/auth'
+import { residentFlat } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
 function nextMonth(month: string) {
@@ -24,7 +24,7 @@ function monthsBetween(start: string, end: string) {
 
 export async function GET(req: NextRequest) {
   const token = req.cookies.get('resident_session')?.value
-  if (!verify(token)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!residentFlat(token)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const selectedMonth = req.nextUrl.searchParams.get('month') || new Date().toISOString().slice(0, 7)
   const sb = supabaseAdmin()
