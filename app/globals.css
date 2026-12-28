@@ -89,3 +89,75 @@ body{background:#f3f0e9}
 .entry-symbol{display:grid;place-items:center}
 .entry-foot svg{flex:0 0 auto;color:#5d896a}
 @media(max-width:640px){.month-picker-wrap{max-width:none}.month-picker-button{min-height:62px}.month-picker-menu{left:0;right:auto}.period-label{margin-bottom:7px}}
+
+
+/* Visual refinement: slate + terracotta palette, quieter controls */
+:root{
+ --bg:#f2f3f5;--surface:#ffffff;--surface-soft:#f7f7f8;--text:#252b33;
+ --muted:#747d88;--primary:#53677d;--primary-dark:#35495f;
+ --accent:#c77e59;--border:#e3e6ea;--good:#547c70;
+ --shadow:0 12px 34px rgba(35,45,58,.065);--radius:20px
+}
+body{background:#f2f3f5;color:#252b33}
+.topbar{background:#273544;box-shadow:0 5px 22px rgba(28,39,52,.12)}
+.brand-logo{background:#d9a17f;color:#273544}
+.btn,.entry-submit{background:#53677d;box-shadow:0 7px 17px rgba(62,81,103,.15)}
+.btn:hover,.entry-submit:hover{background:#35495f}
+.btn.secondary{background:#eef1f4;color:#35495f;border-color:#dfe4e9}
+.pill{color:#485d73}
+.pill:hover{background:#f0f2f5;border-color:#cbd3dc}
+.stat:after{background:rgba(83,103,125,.055)}
+.stat.green,.stat.good{background:#edf2f0}
+.stat.orange{background:#f8efe9}
+.stat.blue{background:#edf1f6}
+.stat.purple{background:#f2eff5}
+.table th{background:#f1f3f5;color:#526174}
+.accordion-head>span>svg{color:#667b91}
+.accordion-head i{background:#f0f2f5;color:#52677d}
+.summary-hero{background:linear-gradient(130deg,#293746 0%,#53677d 72%,#82909e 100%);box-shadow:0 12px 26px rgba(49,65,83,.14)}
+.section-tabs{background:#eef0f3}
+.section-tabs button{color:#5c6876}
+.section-tabs button.active,.tabs button.active{background:#53677d;border-color:#53677d;color:#fff}
+.tabs button.active small{color:#e4e9ef}
+.expense-category-row b{color:#485e74}
+.pending-row span{color:#a85f55}
+.success-empty{background:#edf3f0;border-color:#dce8e1;color:#4c7162}
+.donut{background:conic-gradient(#53677d 0 38%,#8b9daf 38% 60%,#c77e59 60% 76%,#a89ab7 76% 88%,#d59a8b 88% 95%,#d7dce1 95% 100%)}
+.bar i{background:linear-gradient(90deg,#53677d,#9baaba)}
+.trend-bar{background:linear-gradient(180deg,#aab6c2,#53677d)}
+.month-picker-button:hover,.month-picker-button[aria-expanded=true]{border-color:#c5cdd6}
+.month-icon{background:#eef1f4;color:#53677d}
+.month-chevron{width:28px;height:28px;flex:0 0 28px;border:1px solid #e4e7eb;border-radius:50%;background:#fff;color:#657487;transition:background .18s,border-color .18s}
+.month-chevron svg{width:15px;height:15px;stroke-width:1.8}
+.month-picker-button:hover .month-chevron{background:#f0f2f5;border-color:#d6dce3}
+.month-picker-button[aria-expanded=true] .month-chevron svg{transform:rotate(180deg)}
+.month-picker-menu{border-color:#e3e6ea}
+.month-menu-heading{color:#46586b}
+.month-select-grid select{background:#f5f6f7;border-color:#e2e5e9}
+.resident-entry{background:radial-gradient(ellipse at 82% 8%,rgba(199,126,89,.14),transparent 34%),radial-gradient(ellipse at 6% 90%,rgba(83,103,125,.11),transparent 33%),#f2f3f5}
+.entry-brand{color:#35495f}
+.entry-brand small{color:#89919b}
+.entry-mark{background:#35495f;color:#e5b18f}
+.entry-readonly{color:#8a929b}
+.entry-readonly i{background:#789589}
+.entry-panel{background:#fff;border-color:#e3e6ea;box-shadow:0 18px 55px rgba(38,49,63,.09)}
+.entry-kicker{color:#a56d51}
+.entry-symbol{background:#f2efec;color:#a86f53}
+.entry-panel h1{color:#273544}
+.entry-panel>p{color:#77818c}
+.entry-form label{color:#667382}
+.entry-form input{border-color:#e0e4e8;background:#fafafa}
+.entry-form input:focus{border-color:#8293a5;outline:3px solid rgba(83,103,125,.12)}
+.entry-foot{color:#8a929b}
+.entry-foot svg{color:#71879a}
+.entry-footer{color:#9299a1}
+.entry-footer span{color:#c77e59}
+.accordion-card{box-shadow:0 8px 26px rgba(35,45,58,.045);border-color:#e4e7eb}
+.accordion-head{background:#fff}
+.expense-category-row,.pending-row{border-color:#e5e8ec;background:#fff}
+.bank-statement-box{background:#f7f8f9;border-color:#e4e7eb}
+.charge-tabs button.active{border-color:#9eacba;background:#f0f2f5}
+@media(max-width:640px){
+ .month-chevron{width:27px;height:27px;flex-basis:27px}
+ .month-picker-button{gap:11px}
+}
