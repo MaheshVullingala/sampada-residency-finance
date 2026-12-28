@@ -63,3 +63,29 @@ body{background:#f3f0e9}
 .entry-foot{margin-top:23px;color:#89928b;font-size:11px;display:flex;align-items:center;justify-content:center;gap:7px}.entry-foot b{color:#c5bba9}
 .entry-footer{font-size:9px;letter-spacing:2px;font-weight:800;color:#9aa197}.entry-footer span{padding:0 7px;color:#c29a5b}
 @media(max-width:600px){.resident-entry{padding:20px 18px 25px}.entry-top{align-items:flex-start}.entry-panel{padding:31px 22px;border-radius:24px;margin:35px 0}.entry-panel h1{font-size:29px}.entry-readonly{font-size:8px;letter-spacing:.7px}.entry-brand{font-size:11px}.resident-wrap{padding:15px 12px 70px}.header{padding:19px 17px;border-radius:19px}.summary-hero{padding:22px}.entry-foot{font-size:10px}}
+
+
+/* Refined statement period selector and consistent icon language */
+.month-picker-wrap{position:relative;width:100%;max-width:330px;min-width:0}
+.period-label{display:block;margin:0 0 8px 3px;color:#8a806f;font-size:9px;font-weight:800;letter-spacing:1.7px}
+.month-picker-button{min-height:66px;display:flex;align-items:center;justify-content:flex-start;gap:13px;padding:10px 13px;border:1px solid #e7e0d4;border-radius:17px;background:#fffdfa;box-shadow:0 5px 18px rgba(37,49,42,.045);text-align:left;transition:border-color .18s,box-shadow .18s}
+.month-picker-button:hover,.month-picker-button[aria-expanded=true]{border-color:#a9bda9;box-shadow:0 8px 24px rgba(37,49,42,.08);background:#fff}
+.month-icon{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;background:#edf3eb;color:#285d49}
+.month-value{display:grid;gap:3px;flex:1;min-width:0}
+.month-value strong{font:800 15px Manrope,sans-serif;color:#23392f;letter-spacing:-.2px}
+.month-value small{font-size:10px;color:#899187;font-weight:500}
+.month-chevron{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:#f5f2eb;color:#64776a}
+.month-picker-menu{position:absolute;top:calc(100% + 9px);right:0;z-index:60;width:100%;padding:16px;background:#fffdfa;border:1px solid #e8e1d5;border-radius:17px;box-shadow:0 18px 48px rgba(30,44,36,.14)}
+.month-menu-heading{font:800 12px Manrope,sans-serif;color:#30483a;margin:0 0 12px}
+.month-select-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.month-select-grid>div{display:grid;gap:6px}
+.month-select-grid label{font-size:9px;letter-spacing:1.2px}
+.month-select-grid select{min-height:45px;padding:9px 10px;border-radius:11px;background:#f8f7f2;border-color:#e6e2d8;font-size:13px}
+.accordion-head>span{display:flex;align-items:center;gap:11px;min-width:0}
+.accordion-head>span>svg{flex:0 0 auto;color:#47775d}
+.accordion-head>span>b{font-size:15px}
+.accordion-head i{display:grid;place-items:center;flex:0 0 34px}
+.bank-statement-box b{display:flex;align-items:center;gap:8px}
+.entry-symbol{display:grid;place-items:center}
+.entry-foot svg{flex:0 0 auto;color:#5d896a}
+@media(max-width:640px){.month-picker-wrap{max-width:none}.month-picker-button{min-height:62px}.month-picker-menu{left:0;right:auto}.period-label{margin-bottom:7px}}
