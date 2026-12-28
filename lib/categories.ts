@@ -53,6 +53,18 @@ const aliases: Record<string, string> = {
   'mobile bill': 'Mobile Bill',
   'security salary': 'Security Salary',
   'electricity bill': 'Electricity Bill',
+  'salary': 'Security Salary',
+  'misc (floor cleaners, brooms, etc.)': 'Misc (Floor Cleaners, Brooms.. etc)',
+  'new equipments / furniture / boards': 'New Equipment',
+  'new equipment / furniture / boards': 'New Equipment',
+  'stp': 'STP Maintenance',
+  'water tanks cleaning': 'Water Tank Cleaning',
+  'water tanks maintenance': 'Water Tank Cleaning',
+  'celebrations': 'Celebrations',
+  'building maintenance': 'Building Maintenance',
+  'garden maintenance': 'Garden Maintenance',
+  'electricity maintenance': 'Electrical Maintenance',
+  'lift maintenenace': 'Lift Maintenance',
 }
 
 export function normalizeExpenseCategory(value: unknown) {
@@ -60,4 +72,21 @@ export function normalizeExpenseCategory(value: unknown) {
   if (!raw) return 'Misc (Floor Cleaners, Brooms.. etc)'
   const key = raw.toLowerCase().replace(/\s+/g, ' ').trim()
   return aliases[key] || raw
+}
+
+/** Broad groups for resident-facing filters. Unknown categories fall into "Other". */
+export type ExpenseGroup = 'Utilities' | 'Staff' | 'Repairs' | 'Supplies' | 'Events' | 'Other'
+
+export function expenseGroup(category: unknown): ExpenseGroup {
+  const c = normalizeExpenseCategory(category).toLowerCase()
+  if (/electric.*bill|bescom|kaveri|bwss|water tanker|garbage|bbmp|diesel|mobile/.test(c)) return 'Utilities'
+  if (/salary|security|bonus/.test(c)) return 'Staff'
+  if (/maint|repair|lift|stp|plumb|cctv|motor|building|tank|garden/.test(c)) return 'Repairs'
+  if (/misc|clean|equipment|furniture|board/.test(c)) return 'Supplies'
+  if (/celebration|festival|ganesh|pooja/.test(c)) return 'Events'
+  return 'Other'
+}
+
+export const GROUP_TONE: Record<ExpenseGroup, 'sky' | 'accent' | 'coral' | 'violet'> = {
+  Utilities: 'sky', Staff: 'accent', Repairs: 'coral', Supplies: 'violet', Events: 'violet', Other: 'violet',
 }

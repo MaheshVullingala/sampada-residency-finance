@@ -24,7 +24,8 @@ function monthsBetween(start: string, end: string) {
 
 export async function GET(req: NextRequest) {
   const token = req.cookies.get('resident_session')?.value
-  if (!residentFlat(token)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const flatNo = residentFlat(token)
+  if (!flatNo) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const selectedMonth = req.nextUrl.searchParams.get('month') || new Date().toISOString().slice(0, 7)
   const sb = supabaseAdmin()
@@ -63,11 +64,14 @@ export async function GET(req: NextRequest) {
 
   let runningBalance = startBalance
   let openingBalance = startBalance
+  // Same running-balance calculation as before; each month's closing is also kept for the trend chart.
+  const balanceTrend: { month: string, closing_balance: number, collected: number, spent: number }[] = []
   for (const rowMonth of monthsBetween(startMonth,selectedMonth)) {
     openingBalance = runningBalance
     const monthlyExpenses = (allExpenses||[]).filter(row=>String(row.expense_date).slice(0,7)===rowMonth).reduce((sum,row)=>sum+Number(row.amount||0),0)
     const monthlyCollections = monthlyIncomeByMonth.get(rowMonth)||0
     runningBalance = openingBalance + monthlyCollections - monthlyExpenses
+    balanceTrend.push({ month: rowMonth, closing_balance: runningBalance, collected: monthlyCollections, spent: monthlyExpenses })
   }
 
   const totalExpenses = (expenses||[]).reduce((sum,row)=>sum+Number(row.amount||0),0)
@@ -88,7 +92,18 @@ export async function GET(req: NextRequest) {
   const { data: chargeRows, error: duesError } = await sb.from('flat_charge_payments').select('flat_no,amount_due,status,charges!inner(month,charge_type)').lte('charges.month',selectedMonth).order('flat_no')
   if (duesError) return NextResponse.json({ error: duesError.message }, { status: 500 })
   const pendingMap: Record<string, any> = {}
+  const pendingItems: { flat_no: string, month: string, charge_type: string, amount: number }[] = []
+  const collection = { amount_per_flat: 0, total_flats: 0, paid_flats: 0 }
+  const chargeMonths = new Set<string>()
   for (const row of chargeRows||[]) {
+    const charge = (row as any).charges || {}
+    if (String(charge.charge_type) === 'Monthly Maintenance') chargeMonths.add(String(charge.month))
+    if (String(charge.month) === selectedMonth && String(charge.charge_type) === 'Monthly Maintenance') {
+      collection.total_flats += 1
+      collection.amount_per_flat = Math.max(collection.amount_per_flat, Number(row.amount_due || 0))
+      if (String(row.status) === 'Paid') collection.paid_flats += 1
+    }
+    if (String(row.status) !== 'Paid' && Number(row.amount_due||0) > 0) pendingItems.push({ flat_no: String(row.flat_no), month: String(charge.month), charge_type: String(charge.charge_type || ''), amount: Number(row.amount_due || 0) })
     if (String(row.status)==='Paid') continue
     const flat=String(row.flat_no), chargeType=String((row as any).charges?.charge_type||''), pending=Number(row.amount_due||0)
     if (pending<=0) continue
@@ -102,5 +117,5 @@ export async function GET(req: NextRequest) {
   const { data: bankStatement, error: bankStatementError } = await sb.from('bank_statements').select('file_name,file_url').eq('month',selectedMonth).maybeSingle()
   if (bankStatementError) return NextResponse.json({ error: bankStatementError.message }, { status: 500 })
 
-  return NextResponse.json({month:selectedMonth,start_date:startDate,opening_balance:openingBalance,maintenance_collected:collected,total_expenses:totalExpenses,closing_balance:openingBalance+collected-totalExpenses,expenses:expenses||[],trend,pending_dues:pendingDues,collections_by_type:collectionsByType,collection_entries:collectionEntries,bank_statement:bankStatement||null})
+  return NextResponse.json({month:selectedMonth,start_date:startDate,opening_balance:openingBalance,maintenance_collected:collected,total_expenses:totalExpenses,closing_balance:openingBalance+collected-totalExpenses,expenses:expenses||[],trend,pending_dues:pendingDues,collections_by_type:collectionsByType,collection_entries:collectionEntries,bank_statement:bankStatement||null,flat_no:flatNo,balance_trend:balanceTrend.slice(-6),pending_items:pendingItems,collection,maintenance_months:[...chargeMonths].sort().slice(-6)})
 }

@@ -1,69 +1,156 @@
 'use client'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { money } from '@/lib/money'
-import TopBar from '@/components/TopBar'
-import FixedDepositSummary from '@/components/FixedDepositSummary'
-import { CalendarDays, ChevronDown, ChevronUp, ChartNoAxesCombined, Wallet, AlertCircle, ReceiptText, FileText, House, LockKeyhole, Bell, Plus, Minus, TrendingUp } from 'lucide-react'
+import Link from 'next/link'
+import { useMemo } from 'react'
+import { ArrowDown, ArrowUp, Download, FileText } from 'lucide-react'
+import { dayMonth, money, monthLabel, monthYear, moneyShort } from '@/lib/money'
+import { normalizeExpenseCategory } from '@/lib/categories'
+import { useResident } from '@/components/resident/ResidentContext'
+import { FlatChip, MonthStrip } from '@/components/resident/Shell'
+import { Ring, Sparkline } from '@/components/resident/charts'
 
-type Expense={expense_date:string,category:string,vendor_name:string,amount:number,payment_mode:string,description:string,bill_url:string}
-type PendingDue={flat_no:string,maintenance_pending:number,emergency_pending:number,other_pending:number,total_pending:number}
-type CollectionEntry={id:number,charge_type:string,amount:number,description:string}
-type Summary={month:string,start_date?:string,has_data?:boolean,message?:string,opening_balance:number,maintenance_collected:number,total_expenses:number,closing_balance:number,expenses:Expense[],trend:{month:string,total_expenses:number}[],pending_dues?:PendingDue[],collections_by_type?:{charge_type:string,amount:number}[],collection_entries?:CollectionEntry[],bank_statement?:{file_name:string,file_url:string}|null}
-type Notice={title:string,message:string,active:boolean}
-type DueTab='maintenance'|'emergency'|'other'
-type Panel='financial'|'collections'|'pending'|'expenses'|'analytics'|null
+const BAR_COLORS = ['#C6F432', '#9FD22B', '#7C8CFF', '#5FC8FF', '#6F7C89']
 
-function defaultResidentMonth(){const date=new Date();return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`}
-function displayMonth(month:string){const [year,value]=month.split('-').map(Number);return new Date(year,value-1,1).toLocaleString('en-IN',{month:'long',year:'numeric'})}
-function pct(v:number,total:number){return total?Math.round((v/total)*100):0}
-function shortMonth(m:string){const [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleString('en-IN',{month:'short'})}
+export default function ResidentHome() {
+  const { summary, month, fdTotal } = useResident()
 
-function Accordion({id,active,setActive,onOpen,title,subtitle,children}:{id:Exclude<Panel,null>,active:Panel,setActive:(v:Panel)=>void,onOpen:()=>void,title:string,subtitle?:string,children:React.ReactNode}){
- const open=active===id
- function toggle(){if(open){setActive(null)}else{onOpen();setActive(id)}}
- return <section className="accordion-card"><button type="button" className="accordion-head" onClick={toggle}><span><b>{title}</b>{subtitle&&<small>{subtitle}</small>}</span><i>{open?<Minus size={17}/>:<Plus size={17}/>}</i></button>{open&&<div className="accordion-body">{children}</div>}</section>
-}
+  const topCategories = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const x of summary?.expenses || []) {
+      const k = normalizeExpenseCategory(x.category)
+      map.set(k, (map.get(k) || 0) + Number(x.amount || 0))
+    }
+    const sorted = [...map.entries()].sort((a, b) => b[1] - a[1])
+    const top = sorted.slice(0, 4)
+    const rest = sorted.slice(4).reduce((s, [, v]) => s + v, 0)
+    if (rest > 0) top.push(['Everything else', rest])
+    return top
+  }, [summary])
 
-export default function Resident(){
- const [logged,setLogged]=useState(false),[err,setErr]=useState(''),[month,setMonth]=useState(defaultResidentMonth()),[showMonthPicker,setShowMonthPicker]=useState(false),[activePanel,setActivePanel]=useState<Panel>(null)
- const [summary,setSummary]=useState<Summary|null>(null),[duesTab,setDuesTab]=useState<DueTab>('maintenance'),[notice,setNotice]=useState<Notice|null>(null),[showNotice,setShowNotice]=useState(false)
- const noticeChecked=useRef(false)
- async function loadNotice(){if(noticeChecked.current)return;noticeChecked.current=true;const r=await fetch('/api/resident/notice');if(!r.ok)return;const j=await r.json();if(j.notice?.active&&j.notice?.message){setNotice(j.notice);setShowNotice(true)}}
- async function login(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setErr('');const fd=new FormData(e.currentTarget);const r=await fetch('/api/resident/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({flat_no:String(fd.get('flat_no')||'').trim()})});if(r.ok){setLogged(true);await load();await loadNotice()}else setErr('Please enter a valid flat number.')}
- async function load(){const r=await fetch(`/api/resident/summary?month=${month}`);if(r.ok){setLogged(true);setSummary(await r.json());await loadNotice()}}
- useEffect(()=>{load()},[month])
- const expenseCategories=useMemo(()=>{const map:Record<string,number>={};(summary?.expenses||[]).forEach(x=>map[x.category]=(map[x.category]||0)+Number(x.amount||0));return Object.entries(map).sort((a,b)=>b[1]-a[1])},[summary])
- const pendingTotals=useMemo(()=>{const rows=summary?.pending_dues||[];return{maintenance:rows.reduce((s,x)=>s+Number(x.maintenance_pending||0),0),emergency:rows.reduce((s,x)=>s+Number(x.emergency_pending||0),0),other:rows.reduce((s,x)=>s+Number(x.other_pending||0),0),total:rows.reduce((s,x)=>s+Number(x.total_pending||0),0)}},[summary])
- const availableDuesTabs=useMemo(()=>[{key:'maintenance' as DueTab,label:'Monthly Maintenance',total:pendingTotals.maintenance},{key:'emergency' as DueTab,label:'Emergency Fund',total:pendingTotals.emergency},{key:'other' as DueTab,label:'Others',total:pendingTotals.other}].filter(t=>t.total>0),[pendingTotals])
- useEffect(()=>{if(availableDuesTabs.length&&!availableDuesTabs.find(t=>t.key===duesTab))setDuesTab(availableDuesTabs[0].key)},[availableDuesTabs,duesTab])
- function dueAmount(x:PendingDue){return duesTab==='maintenance'?Number(x.maintenance_pending||0):duesTab==='emergency'?Number(x.emergency_pending||0):Number(x.other_pending||0)}
- function changeMonthPart(part:'year'|'month',value:string){const [y,m]=month.split('-');const next=part==='year'?`${value}-${m}`:`${y}-${value}`;setMonth(next);setShowMonthPicker(false);setActivePanel(null)}
- function toggleMonthPicker(){setActivePanel(null);setShowMonthPicker(v=>!v)}
- function openPanel(){setShowMonthPicker(false)}
- const [selectedYear,selectedMonth]=month.split('-')
- const currentYear=new Date().getFullYear()
- const years=Array.from({length:8},(_,i)=>String(currentYear+1-i))
- const months=Array.from({length:12},(_,i)=>({value:String(i+1).padStart(2,'0'),label:new Date(2026,i,1).toLocaleString('en-IN',{month:'long'})}))
- const maxTrend=Math.max(...(summary?.trend||[]).map(x=>x.total_expenses),1),totalInflow=summary?.maintenance_collected||0,spentPct=pct(summary?.total_expenses||0,totalInflow)
+  if (!summary) return null
+  const delta = summary.closing_balance - summary.opening_balance
+  const bank = summary.closing_balance - fdTotal
+  const trend = summary.balance_trend || []
+  const expenses = summary.expenses || []
+  const pending = [...(summary.pending_dues || [])].sort((a, b) => b.total_pending - a.total_pending)
+  const pendingTotal = pending.reduce((s, x) => s + Number(x.total_pending || 0), 0)
+  const col = summary.collection
+  const maxCat = topCategories[0]?.[1] || 1
+  const hotLine = (col?.amount_per_flat || 3000) * 3
 
- if(!logged)return <main className="resident-entry"><div className="entry-top"><div className="entry-brand"><span className="entry-mark">S</span><span>SAMPADA <small>RESIDENCY</small></span></div><span className="entry-readonly"><i/> READ ONLY PORTAL</span></div><section className="entry-panel"><div className="entry-kicker">RESIDENT FINANCIALS</div><div className="entry-symbol"><House size={31} strokeWidth={1.8}/></div><h1>Select your flat number<br/>to view the statement</h1><p>Access monthly collections, expenses and association balances in one place.</p><form onSubmit={login} className="entry-form"><label htmlFor="resident-flat">YOUR FLAT NUMBER</label><input id="resident-flat" name="flat_no" autoCapitalize="characters" autoComplete="off" placeholder="e.g. A1 or B204" required/><button className="entry-submit" type="submit">View statement <span>→</span></button>{err&&<p className="entry-error" role="alert">{err}</p>}</form><div className="entry-foot"><LockKeyhole size={14}/> Flat number required for access <b>·</b> View only</div></section><footer className="entry-footer">SAMPADA RESIDENCY <span>·</span> BENGALURU</footer></main>
+  return (
+    <div className="screen">
+      <header className="topline">
+        <div className="brandmark"><span className="mark" aria-hidden="true">S</span><span><b>Sampada</b><small>Residency · Bengaluru</small></span></div>
+        <FlatChip />
+      </header>
+      <MonthStrip />
 
- return <><TopBar/>{showNotice&&notice&&<div role="dialog" aria-modal="true" aria-labelledby="resident-notice-title" style={{position:'fixed',inset:0,zIndex:1000,background:'rgba(3,34,24,.55)',display:'grid',placeItems:'center',padding:18}}><div style={{width:'min(520px,100%)',maxHeight:'80vh',overflowY:'auto',background:'#fff',borderRadius:20,border:'1px solid var(--border)',boxShadow:'0 24px 70px rgba(0,0,0,.28)',padding:22,position:'relative'}}><button type="button" aria-label="Close notice" onClick={()=>setShowNotice(false)} style={{position:'absolute',right:14,top:12,width:38,height:38,borderRadius:'50%',border:'1px solid var(--border)',background:'#f8faf9',fontSize:22,cursor:'pointer'}}>×</button><div style={{fontSize:34,marginBottom:8,color:"var(--primary)"}}><Bell size={28}/></div><h2 id="resident-notice-title" style={{margin:'0 42px 10px 0'}}>{notice.title}</h2><p style={{whiteSpace:'pre-wrap',lineHeight:1.55,color:'var(--muted)',marginBottom:18}}>{notice.message}</p><button type="button" className="btn" onClick={()=>setShowNotice(false)} style={{width:'100%'}}>Close</button></div></div>}<main className="wrap resident-wrap">
-  <div className="header"><div><h1>Resident Statement</h1><p className="muted">Transparent financial summary for Sampada Residency, Bangalore.</p></div><div className="month-picker-wrap"><label className="period-label">STATEMENT PERIOD</label><button type="button" className="month-picker-button" onClick={toggleMonthPicker} aria-expanded={showMonthPicker} aria-label="Choose statement month"><span className="month-icon"><CalendarDays size={19} strokeWidth={2}/></span><span className="month-value"><strong>{displayMonth(month)}</strong><small>Monthly overview</small></span><span className="month-chevron">{showMonthPicker?<ChevronUp size={18}/>:<ChevronDown size={18}/>}</span></button>{showMonthPicker&&<div className="month-picker-menu"><div className="month-menu-heading">Choose a period</div><div className="month-select-grid"><div><label>MONTH</label><select value={selectedMonth} onChange={e=>changeMonthPart('month',e.target.value)}>{months.map(x=><option value={x.value} key={x.value}>{x.label}</option>)}</select></div><div><label>YEAR</label><select value={selectedYear} onChange={e=>changeMonthPart('year',e.target.value)}>{years.map(y=><option value={y} key={y}>{y}</option>)}</select></div></div></div>}</div></div>
+      {summary.has_data === false ? (
+        <div className="empty rise"><b>Nothing for {monthYear(month)}</b>{summary.message}</div>
+      ) : (
+        <div className="stack">
+          <section className="hero rise" aria-labelledby="funds-label">
+            <div className="eyebrow" id="funds-label">Total association funds</div>
+            <div className="big-num">{money(summary.closing_balance)}</div>
+            <div className="sub">end of {monthYear(month)} · <span className={delta < 0 ? 'down' : 'up'}>{delta < 0 ? '▼' : '▲'} {money(Math.abs(delta))}</span> this month</div>
+            {trend.length > 1 && <>
+              <Sparkline values={trend.map(t => t.closing_balance)} label={`Funds over the last ${trend.length} months`} />
+              <div className="axis" aria-hidden="true">{trend.map(t => <span key={t.month}>{monthLabel(t.month).toUpperCase()}</span>)}</div>
+            </>}
+            {fdTotal > 0 && <>
+              <div className="split-bar" aria-hidden="true">
+                <span style={{ flex: Math.max(bank, 0), background: 'var(--accent)' }} />
+                <span style={{ flex: fdTotal, background: 'var(--violet)' }} />
+              </div>
+              <div className="legend">
+                <div><div className="legend-label"><span className="swatch" style={{ background: 'var(--accent)' }} />Bank + cash</div><div className="legend-value">{money(bank)}</div></div>
+                <div><div className="legend-label"><span className="swatch" style={{ background: 'var(--violet)' }} />Fixed deposit</div><div className="legend-value">{money(fdTotal)}</div></div>
+              </div>
+            </>}
+          </section>
 
-  {summary?.has_data===false&&<div className="card"><h2>No data for this month</h2><p className="muted">{summary.message||'No records are available for the selected month.'}</p></div>}
-  {summary&&summary.has_data!==false&&<>
-   <Accordion id="financial" active={activePanel} setActive={setActivePanel} onOpen={openPanel} title={<><ChartNoAxesCombined size={19}/> Financial Summary</>} subtitle="Society funds and monthly movement"><div className="summary-hero"><div><span>Total Association Funds</span><strong>{money(summary.closing_balance)}</strong><small>As of {displayMonth(month)}</small></div></div><FixedDepositSummary month={month} totalFunds={summary.closing_balance}/><div style={{marginTop:20}}><h3 style={{marginBottom:10}}>This month&apos;s movement</h3><div className="expense-category-list"><div className="expense-category-row"><span>Opening Balance</span><b>{money(summary.opening_balance)}</b></div><div className="expense-category-row"><span>Collections</span><b>+ {money(summary.maintenance_collected)}</b></div><div className="expense-category-row"><span>Expenses</span><b>− {money(summary.total_expenses)}</b></div><div className="expense-category-row"><span><b>Closing Balance</b></span><b>{money(summary.closing_balance)}</b></div></div></div>{summary.bank_statement&&<div className="bank-statement-box"><div><b><FileText size={16}/> {summary.bank_statement.file_name||'Bank Statement'}</b><small>Statement for {displayMonth(month)}</small></div><div className="row-actions"><a className="mini-btn" href={summary.bank_statement.file_url} target="_blank" rel="noreferrer">View</a><a className="mini-btn" href={summary.bank_statement.file_url} download>Download</a></div></div>}</Accordion>
+          <section className="tile-grid rise d1">
+            <div className="tile">
+              <div className="tile-icon in"><ArrowUp size={16} strokeWidth={2.4} aria-hidden="true" /></div>
+              <div className="tile-label">Money in</div>
+              <div className="tile-value">{money(summary.maintenance_collected)}</div>
+              <div className="tile-note">{(summary.collections_by_type || []).map(c => c.charge_type).join(' · ') || 'Collections'}</div>
+            </div>
+            <div className="tile">
+              <div className="tile-icon out"><ArrowDown size={16} strokeWidth={2.4} aria-hidden="true" /></div>
+              <div className="tile-label">Money out</div>
+              <div className="tile-value">{money(summary.total_expenses)}</div>
+              <div className="tile-note">{expenses.length} expense{expenses.length === 1 ? '' : 's'}</div>
+            </div>
+          </section>
 
-   <Accordion id="collections" active={activePanel} setActive={setActivePanel} onOpen={openPanel} title={<><Wallet size={19}/> Collections</>} subtitle="Monthly collection details"><div className="stat green"><span>Total Collections</span><br/><b>{money(summary.maintenance_collected)}</b></div>{(summary.collection_entries||[]).length===0?<p className="muted">No collection entries have been added for this month.</p>:<div className="expense-category-list">{summary.collection_entries?.map((x,i)=><div className="expense-category-row" key={`${x.charge_type}-${i}`} style={{alignItems:'flex-start'}}><span style={{minWidth:0}}><b style={{display:'block',whiteSpace:'normal'}}>{x.charge_type}</b>{x.description&&<small className="muted" style={{display:'block',marginTop:4,fontWeight:500,whiteSpace:'normal',overflowWrap:'anywhere'}}>{x.description}</small>}</span><b>{money(x.amount)}</b></div>)}</div>}</Accordion>
+          {col && col.total_flats > 0 && (
+            <section className="panel ring-row rise d2">
+              <Ring value={col.paid_flats} total={col.total_flats} />
+              <div>
+                <div className="ring-title">{col.paid_flats} of {col.total_flats} flats paid</div>
+                <p className="sub" style={{ marginTop: 6, lineHeight: 1.5 }}>
+                  {col.total_flats - col.paid_flats > 0
+                    ? `${col.total_flats - col.paid_flats} flats yet to pay ${monthLabel(month, 'long')} maintenance of ${money(col.amount_per_flat)}.`
+                    : `Everyone has paid ${monthLabel(month, 'long')} maintenance.`}
+                </p>
+                <Link href="/resident/dues" className="link-btn">See pending dues →</Link>
+              </div>
+            </section>
+          )}
 
-   <Accordion id="pending" active={activePanel} setActive={setActivePanel} onOpen={openPanel} title={<><AlertCircle size={19}/> Pending Dues</>} subtitle={pendingTotals.total>0?`${money(pendingTotals.total)} outstanding`:'No pending dues'}>{availableDuesTabs.length===0?<p className="success-empty">No pending dues 🎉</p>:<><div className="grid2"><div className="stat orange"><span>Pending Flats</span><br/><b>{summary.pending_dues?.length||0}</b></div><div className="stat purple"><span>Total Pending</span><br/><b>{money(pendingTotals.total)}</b></div></div><div className="tabs">{availableDuesTabs.map(t=><button key={t.key} className={duesTab===t.key?'active':''} onClick={()=>setDuesTab(t.key)}>{t.label}<small>{money(t.total)}</small></button>)}</div><div className="pending-list">{(summary.pending_dues||[]).filter(x=>dueAmount(x)>0).map((x,i)=><div className="pending-row" key={i}><b>{x.flat_no}</b><span>{money(dueAmount(x))}</span></div>)}</div></>}</Accordion>
+          {topCategories.length > 0 && (
+            <section className="panel rise d3">
+              <div className="panel-head"><h2>Where {monthLabel(month, 'long')} went</h2><span className="meta">{money(summary.total_expenses)}</span></div>
+              <div className="bars">
+                {topCategories.map(([name, amt], i) => (
+                  <div key={name}>
+                    <div className="bar-top"><span>{name}</span><b>{money(amt)}</b></div>
+                    <div className="bar-track"><div className="bar-fill grow" style={{ width: `${Math.max(3, (amt / maxCat) * 100)}%`, background: BAR_COLORS[Math.min(i, 4)] }} /></div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
-   <Accordion id="expenses" active={activePanel} setActive={setActivePanel} onOpen={openPanel} title={<><ReceiptText size={19}/> Expenses</>} subtitle="Expense details"><div className="grid2"><div className="stat orange"><span>Total Expenses</span><br/><b>{money(summary.total_expenses)}</b></div><div className="stat blue"><span>Categories</span><br/><b>{expenseCategories.length}</b></div></div>{(summary.expenses||[]).length===0?<p className="muted">No expenses for this month.</p>:<><h3>Expense Details</h3><div className="expense-category-list">{summary.expenses.map((x,i)=><div className="expense-category-row" style={{alignItems:'flex-start',width:'100%',minWidth:0}} key={`${x.expense_date}-${i}`}><span style={{display:'block',flex:'1 1 auto',minWidth:0,maxWidth:'calc(100% - 96px)',fontWeight:700,overflowWrap:'anywhere',wordBreak:'break-word',lineHeight:1.25}}><b style={{display:'block',whiteSpace:'normal',overflowWrap:'anywhere',wordBreak:'break-word'}}>{x.category}</b>{x.description&&<small className="muted" style={{display:'block',marginTop:5,fontWeight:500,whiteSpace:'normal',overflowWrap:'anywhere',wordBreak:'break-word'}}>{x.description}</small>}{!x.description&&x.vendor_name&&<small className="muted" style={{display:'block',marginTop:5,fontWeight:500,whiteSpace:'normal',overflowWrap:'anywhere',wordBreak:'break-word'}}>{x.vendor_name}</small>}</span><b style={{flex:'0 0 auto',minWidth:82,textAlign:'right',whiteSpace:'nowrap',fontSize:16,alignSelf:'center'}}>{money(Number(x.amount))}</b></div>)}</div></>}</Accordion>
+          {pending.length > 0 && (
+            <section className="panel rise d4" aria-labelledby="dues-h">
+              <div className="panel-head"><h2 id="dues-h">Pending dues</h2><span className="mono" style={{ fontWeight: 700, color: 'var(--coral)' }}>{money(pendingTotal)}</span></div>
+              <div className="panel-sub">Across {pending.length} flat{pending.length === 1 ? '' : 's'} · all months</div>
+              <div className="chips">
+                {pending.slice(0, 7).map(p => (
+                  <span key={p.flat_no} className={`due-chip${p.total_pending >= hotLine ? ' hot' : ''}`}>{p.flat_no}<b>{moneyShort(p.total_pending)}</b></span>
+                ))}
+                {pending.length > 7 && <Link href="/resident/dues" className="due-chip more">+{pending.length - 7} more</Link>}
+              </div>
+            </section>
+          )}
 
-   <Accordion id="analytics" active={activePanel} setActive={setActivePanel} onOpen={openPanel} title={<><TrendingUp size={19}/> Analytics &amp; Charts</>} subtitle="Trends and visual breakdown"><div className="chart-row"><div className="donut"><div>{spentPct}%<small>spent</small></div></div><div className="bars">{expenseCategories.map(([cat,amt])=><div key={cat} className="bar-line"><div><b>{cat}</b><span>{money(amt)}</span></div><div className="bar"><i style={{width:`${pct(amt,summary.total_expenses)}%`}}/></div></div>)}</div></div><h3>Monthly Expense Trend</h3><div className="trend">{(summary.trend||[]).map(t=><div key={t.month} className="trend-item"><div className="trend-bar" style={{height:`${Math.max(8,(t.total_expenses/maxTrend)*120)}px`}}/><span>{shortMonth(t.month)}</span><small>{money(t.total_expenses)}</small></div>)}</div></Accordion>
+          {expenses.length > 0 && (
+            <section className="panel rise d5" style={{ paddingBottom: 8 }}>
+              <div className="panel-head"><h2>Latest expenses</h2><Link href="/resident/spending" className="link-btn">View all</Link></div>
+              <div className="list">
+                {expenses.slice(0, 4).map((x, i) => (
+                  <div className="list-row" key={`${x.expense_date}-${i}`}>
+                    <span className="badge-box" aria-hidden="true">{String(x.expense_date).slice(8, 10)}</span>
+                    <div className="row-main"><div className="row-title">{x.description || normalizeExpenseCategory(x.category)}</div>
+                      <div className="row-sub">{normalizeExpenseCategory(x.category)} · {dayMonth(x.expense_date)}</div></div>
+                    <div className="row-amt">{money(Number(x.amount))}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
-   <div className="footer-note">© 2026 Sampada Residency, Bangalore. Made with 💚 for our community</div>
-  </>}
- </main></>
+          {summary.bank_statement && (
+            <a className="doc-link" href={summary.bank_statement.file_url} target="_blank" rel="noreferrer">
+              <FileText size={22} color="#C6F432" aria-hidden="true" />
+              <span style={{ flex: 1 }}><b style={{ display: 'block', fontSize: 14 }}>{monthLabel(month, 'long')} bank statement</b><small className="muted">{summary.bank_statement.file_name || 'Statement'} · opens in a new tab</small></span>
+              <Download size={18} color="#C6F432" aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  )
 }
