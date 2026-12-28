@@ -14,7 +14,7 @@ export default function SetupPage(){
   const j=await r.json(); setMsg(r.ok?'Starting setup saved':(j.error||'Could not save'))
   if(r.ok) setSettings(j.settings)
  }
- return <main className="wrap"><div className="header"><div><h1>Starting Setup</h1><p className="muted">Configure the opening date and opening balance for the association accounts.</p></div><a className="btn secondary" href="/admin">Back</a></div>
+ return <main className="wrap narrow"><div className="header"><div><h1>Starting Setup</h1><p className="muted">Configure the opening date and opening balance for the association accounts.</p></div></div>
   <div className="card"><form key={settings?.updated_at||'setup'} onSubmit={save} className="grid">
    <h2>Opening Balance</h2>
    <div className="grid2"><div><label>Charge Taken Date</label><input name="start_date" type="date" defaultValue={settings?.start_date||'2026-02-06'} required/></div><div><label>Opening Balance on That Date</label><input name="opening_balance" type="number" step="0.01" defaultValue={settings?.opening_balance||0} required/></div></div>

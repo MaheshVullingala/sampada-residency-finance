@@ -41,8 +41,8 @@ export default function FixedDeposits(){
 
  const total=useMemo(()=>items.reduce((sum,x)=>sum+Number(x.amount||0),0),[items])
 
- return <main className="wrap">
-  <div className="header"><div><h1>Fixed Deposits</h1><p className="muted">Track association funds moved into fixed deposits. These are investments, not expenses.</p></div><a className="btn secondary" href="/admin">Back</a></div>
+ return <main className="wrap narrow">
+  <div className="header"><div><h1>Fixed Deposits</h1><p className="muted">Track association funds moved into fixed deposits. These are investments, not expenses.</p></div></div>
   <div className="card"><h2>{isEditing?'Edit Fixed Deposit':'Add Fixed Deposit'}</h2><form onSubmit={submit} className="grid">
    <div className="grid2"><div><label>Bank Name</label><input value={form.bank_name} onChange={e=>updateField('bank_name',e.target.value)} required placeholder="Bank name"/></div><div><label>FD / Reference No.</label><input value={form.fd_reference} onChange={e=>updateField('fd_reference',e.target.value)} placeholder="Optional"/></div></div>
    <div className="grid2"><div><label>Amount</label><input type="number" min="0" step="0.01" value={form.amount} onChange={e=>updateField('amount',e.target.value)} required/></div><div><label>Interest Rate %</label><input type="number" min="0" step="0.001" value={form.interest_rate} onChange={e=>updateField('interest_rate',e.target.value)} placeholder="Optional"/></div></div>

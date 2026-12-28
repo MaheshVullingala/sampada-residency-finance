@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import TopBar from '@/components/TopBar'
 import { money, ym } from '@/lib/money'
 
 type Income = { id: string; income_month: string; income_type: string; amount: number; notes: string | null }
@@ -66,8 +65,8 @@ export default function MonthlyIncomePage() {
     await load()
   }
 
-  return <><TopBar admin /><main className="wrap">
-    <div className="header"><div><h1>Monthly Income</h1><p className="muted">Enter the actual monthly collections used in the financial summary. Flat Paid/Pending status remains separate.</p></div><Link className="btn secondary" href="/admin">Back</Link></div>
+  return <><main className="wrap">
+    <div className="header"><div><h1>Monthly Income</h1><p className="muted">Enter the actual monthly collections used in the financial summary. Flat Paid/Pending status remains separate.</p></div></div>
     <div className="card"><h2>{editing ? 'Edit Monthly Income' : 'Add Monthly Income'}</h2>
       <form key={formKey} onSubmit={save} className="grid form-grid">
         <label>Month</label><input name="income_month" type="month" defaultValue={editing?.income_month || month} required />

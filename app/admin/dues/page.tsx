@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import TopBar from '@/components/TopBar'
 import { money, ym } from '@/lib/money'
 
 type Charge={id:string,month:string,charge_type:string,amount:number,notes:string|null}
@@ -52,10 +51,57 @@ export default function DuesPage(){
  function toggle(flat:string){setSelected(v=>v.includes(flat)?v.filter(x=>x!==flat):[...v,flat])}
  function toggleVisible(){setSelected(allSelected?selected.filter(x=>!visible.some(p=>p.flat_no===x)):[...new Set([...selected,...visible.map(p=>p.flat_no)])])}
 
- return <><TopBar admin/><main className="wrap">
-  <div className="header"><div><h1>Charge Management</h1><p className="muted">Create charges and maintain Paid/Pending status. These statuses do not calculate financial income.</p></div><Link className="btn secondary" href="/admin">Back</Link></div>
-  <div className="card"><h2>Create Charge</h2><form key={formKey} onSubmit={createCharge} className="grid form-grid"><label>Month</label><input name="month" type="month" defaultValue={ym()} required/><label>Charge Type</label><select name="charge_type"><option>Monthly Maintenance</option><option>Emergency Fund</option><option>Others</option></select><label>Amount per Flat</label><input name="amount" type="number" min="0.01" step="0.01" required/><label>Notes</label><input name="notes" placeholder="Optional"/><button className="btn">Create Charge</button></form>{message&&<p className="muted">{message}</p>}</div>
-  <div className="card"><div className="grid2"><div><label>Select Charge</label><select value={selectedChargeId} onChange={e=>setSelectedChargeId(e.target.value)}><option value="">Choose a charge</option>{charges.map(c=><option key={c.id} value={c.id}>{c.month} — {c.charge_type} — {money(c.amount)}</option>)}</select></div><div><label>Filter</label><select value={filter} onChange={e=>setFilter(e.target.value as any)}><option value="all">All Flats</option><option value="pending">Pending Only</option><option value="paid">Paid Only</option></select></div></div></div>
-  {selectedChargeId&&<div className="card"><div className="section-title"><h2>Flat Payment Status</h2><div className="mobile-actions"><button className="btn secondary" onClick={toggleVisible}>{allSelected?'Unselect Visible':'Select Visible'}</button><button className="btn" onClick={()=>mark('paid')}>Mark Paid</button><button className="btn secondary" onClick={()=>mark('unpaid')}>Mark Unpaid</button><button className="btn danger" onClick={deleteCharge}>Delete Charge</button></div></div><div className="table-wrap"><table className="table"><thead><tr><th></th><th>Flat</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>{visible.map(p=><tr key={p.id}><td><input type="checkbox" checked={selected.includes(p.flat_no)} onChange={()=>toggle(p.flat_no)}/></td><td><b>{p.flat_no}</b></td><td>{money(Number(p.amount_due))}</td><td><span className={`status ${p.status.toLowerCase()}`}>{p.status==='Paid'?'Paid':'Pending'}</span></td><td><button className="mini-btn" onClick={()=>mark(p.status==='Paid'?'unpaid':'paid',[p.flat_no])}>{p.status==='Paid'?'Mark Pending':'Mark Paid'}</button></td></tr>)}</tbody></table></div>{!visible.length&&<p className="muted">No flats match this filter.</p>}</div>}
- </main></>
+ const paidCount=payments.filter(p=>p.status==='Paid').length
+ const pendingAmt=payments.filter(p=>p.status!=='Paid').reduce((s,p)=>s+Number(p.amount_due||0),0)
+ const current=charges.find(c=>c.id===selectedChargeId)
+
+ return <main className="wrap narrow">
+  <div className="header"><div><h1>Mark flats paid</h1><p className="muted">Tap flats to select them, then mark them paid or unpaid. These statuses drive pending dues only, not income.</p></div></div>
+
+  <section className="panel">
+   <label htmlFor="charge-pick">Charge</label>
+   <select id="charge-pick" value={selectedChargeId} onChange={e=>setSelectedChargeId(e.target.value)}><option value="">Choose a charge</option>{charges.map(c=><option key={c.id} value={c.id}>{c.month} · {c.charge_type} · {money(Number((c as any).amount_per_flat??c.amount))}</option>)}</select>
+   {current&&payments.length>0&&<div className="row" style={{marginTop:16,gap:10}}>
+    <div className="tile" style={{flex:1}}><div className="tile-label" style={{marginTop:0}}>Paid</div><div className="tile-value up">{paidCount} / {payments.length}</div></div>
+    <div className="tile" style={{flex:1}}><div className="tile-label" style={{marginTop:0}}>Pending</div><div className="tile-value down">{money(pendingAmt)}</div></div>
+   </div>}
+  </section>
+
+  {message&&<div className="flash" style={{marginTop:12}} role="status">{message}</div>}
+
+  {selectedChargeId&&<section className="panel" style={{marginTop:12}}>
+   <div className="spread" style={{marginBottom:12}}>
+    <div className="seg" role="group" aria-label="Filter flats" style={{flex:1}}>
+     {(['all','pending','paid'] as const).map(f=><button key={f} type="button" aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==='all'?'All':f==='pending'?'Pending':'Paid'}</button>)}
+    </div>
+   </div>
+   <div className="spread" style={{marginBottom:10}}><span className="sub">{selected.length?`${selected.length} selected`:'Tap flats to select'}</span><button type="button" className="mini-btn" onClick={toggleVisible}>{allSelected?'Clear visible':'Select visible'}</button></div>
+   {visible.length===0?<p className="muted">No flats match this filter.</p>:
+   <div role="group" aria-label="Flats" style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:8}}>
+    {visible.map(p=>{const on=selected.includes(p.flat_no);const paid=p.status==='Paid';return <button key={p.id} type="button" aria-pressed={on} onClick={()=>toggle(p.flat_no)}
+      aria-label={`${p.flat_no}, ${paid?'paid':'pending'}${on?', selected':''}`}
+      style={{minHeight:64,borderRadius:16,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:4,
+       border:on?'2px solid var(--text)':`1px solid ${paid?'var(--good-line)':'rgba(255,138,107,.45)'}`,
+       background:paid?'rgba(67,96,26,.35)':'var(--coral-soft)',color:'var(--text)'}}>
+      <b className="mono" style={{fontSize:16}}>{p.flat_no}</b><small style={{fontSize:10,color:paid?'var(--good-ink)':'#F4B9A6',fontWeight:600}}>{paid?'PAID':'DUE'}</small></button>})}
+   </div>}
+   <button type="button" className="btn danger block" style={{marginTop:18}} onClick={deleteCharge}>Delete this charge</button>
+  </section>}
+
+  {selected.length>0&&<div className="sticky-actions" style={{position:'sticky'}}>
+   <button type="button" className="btn secondary lg" onClick={()=>mark('unpaid')}>Mark unpaid</button>
+   <button type="button" className="btn lg" onClick={()=>mark('paid')}>Mark {selected.length} paid</button>
+  </div>}
+
+  <details className="panel" style={{marginTop:12}}>
+   <summary style={{cursor:'pointer',fontWeight:700,minHeight:28}}>Raise a new charge</summary>
+   <form key={formKey} onSubmit={createCharge} className="grid" style={{marginTop:14}}>
+    <div><label htmlFor="c-month">Month</label><input id="c-month" name="month" type="month" defaultValue={ym()} required/></div>
+    <div><label htmlFor="c-type">Charge type</label><select id="c-type" name="charge_type"><option>Monthly Maintenance</option><option>Emergency Fund</option><option>Others</option></select></div>
+    <div><label htmlFor="c-amt">Amount per flat</label><input id="c-amt" name="amount" type="number" min="0.01" step="0.01" inputMode="decimal" required/></div>
+    <div><label htmlFor="c-notes">Notes</label><input id="c-notes" name="notes" placeholder="Optional"/></div>
+    <button className="btn">Create charge for all flats</button>
+   </form>
+  </details>
+ </main>
 }

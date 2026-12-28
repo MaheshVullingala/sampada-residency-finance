@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import TopBar from '@/components/TopBar'
 import { money, ym } from '@/lib/money'
 
 type Income = { id: string; month: string; income_type: string; amount: number; notes: string | null }
@@ -106,8 +105,8 @@ export default function CollectionsPage() {
     await load()
   }
 
-  return <><TopBar admin /><main className="wrap">
-    <div className="header"><div><h1>Collections</h1><p className="muted">Enter the actual amount collected for each month. Flat Paid/Pending status remains separate and is used only for pending-dues tracking.</p></div><Link className="btn secondary" href="/admin">Back</Link></div>
+  return <><main className="wrap narrow">
+    <div className="header"><div><h1>Collections</h1><p className="muted">Enter the actual amount collected for each month. Flat Paid/Pending status remains separate and is used only for pending-dues tracking.</p></div></div>
     <div className="card"><h2>{editing ? 'Edit Collection' : 'Add Collection'}</h2>
       <form key={formKey} onSubmit={save} className="grid form-grid">
         <label>Month</label><input name="month" type="month" defaultValue={editing?.month || month} required />
@@ -119,7 +118,7 @@ export default function CollectionsPage() {
       </form>
       {message && <p className="muted">{message}</p>}
     </div>
-    <div className="card"><div className="header small"><div><h2>Bank Statement</h2><p className="muted">Add one view/download link for the selected month.</p></div></div>
+    <div className="card" id="statement"><div className="header small"><div><h2>Bank Statement</h2><p className="muted">Add one view/download link for the selected month.</p></div></div>
       <form key={`${month}-${statement?.id || 'new'}`} onSubmit={saveStatement} className="grid form-grid">
         <input name="month" type="hidden" value={month} />
         <label>File Name</label><input name="file_name" defaultValue={statement?.file_name || `Bank Statement - ${month}`} placeholder="June 2026 Bank Statement" />
